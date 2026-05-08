@@ -23,12 +23,10 @@ class DemoXCTests: XCTestCase {
     }
 
     func testFetchPosts_Success() async {
-        // HATA DÜZELTME 4: Init'e persistence eklendi
         let mockService = MockPostServiceSuccess()
         let mockPersistence = MockPersistence()
         let viewModel = PostsViewModel(service: mockService, persistence: mockPersistence)
         
-        // HATA DÜZELTME 4: fetchPosts'a parametre verilmiyor
         await viewModel.fetchPosts()
         
         if case .success(let posts) = viewModel.state {

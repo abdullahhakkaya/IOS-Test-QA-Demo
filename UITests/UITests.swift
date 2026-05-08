@@ -10,7 +10,7 @@ final class UITests: XCTestCase {
         app.launch()
     }
     
-    // MARK: - 1. ADIM: BAŞARILI POST EKLEME VE LİSTEDE GÖRME
+    // BAŞARILI POST EKLEME VE LİSTEDE GÖRME
     func test_1_CreatePostAndVerifyOnList() throws {
         let addPostButton = app.buttons["btn_add_post"]
         XCTAssertTrue(addPostButton.waitForExistence(timeout: 2.0), "Post Ekle butonu bulunamadı")
@@ -34,15 +34,13 @@ final class UITests: XCTestCase {
         let addedPostTitle = app.staticTexts["Yeni Test Başlığı"]
         XCTAssertTrue(addedPostTitle.waitForExistence(timeout: 4.0), "Eklenen post ana listede görünmedi!")
         
-        // Yanındaki "Yerel" etiketini de doğrula (Slayt 8 - Accessibility Identifier yok ama text araması yapabiliriz)
         let localTag = app.staticTexts["Yerel"]
         XCTAssertTrue(localTag.waitForExistence(timeout: 2.0), "Yerel etiketi görünmedi!")
         
-        // İZLEYİCİ/MÜLKATÇI GÖRSÜN DİYE 2 SANİYE BEKLE
         sleep(2)
     }
     
-    // MARK: - 2. ADIM: EKLENEN POSTU KAYDIRARAK SİLME
+    // EKLENEN POSTU KAYDIRARAK SİLME
     func test_2_DeleteLocalPost() throws {
         // Silinecek postu listede bul (Önceki testten kalma olmalı)
         let postToDelete = app.staticTexts["Yeni Test Başlığı"]
@@ -53,7 +51,6 @@ final class UITests: XCTestCase {
         if firstCell.exists {
             firstCell.swipeLeft()
             
-            // Simülatör dili Türkçe veya İngilizce olabilir, ikisine de uyumlu yazıyoruz
             let deleteButtonEN = app.buttons["Delete"]
             let deleteButtonTR = app.buttons["Sil"]
             
@@ -70,12 +67,11 @@ final class UITests: XCTestCase {
             let doesNotExist = !postToDelete.exists
             XCTAssertTrue(doesNotExist, "Post silinemedi, hala listede duruyor!")
             
-            // İZLEYİCİ/MÜLKATÇI GÖRSÜN DİYE 2 SANİYE BEKLE
             sleep(2)
         }
     }
     
-    // MARK: - 3. ADIM: BOŞ POST GÖNDEREREK HATA ALMA
+    // BOŞ POST GÖNDEREREK HATA ALMA
     func test_3_EmptyPostShowsError() throws {
         let addPostButton = app.buttons["btn_add_post"]
         XCTAssertTrue(addPostButton.waitForExistence(timeout: 2.0), "Post Ekle butonu bulunamadı")
