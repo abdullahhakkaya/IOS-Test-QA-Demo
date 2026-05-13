@@ -2,9 +2,19 @@ import XCTest
 @testable import Demo
 
 class MockPersistence: PostPersistenceProtocol {
-    func savePosts(_ posts: [Post]) {}
-    func loadPosts() -> [Post] { return [] }
-    func deletePost(_ post: Post) {}
+    private var storedPosts: [Post] = []
+    
+    func savePosts(_ posts: [Post]) {
+        storedPosts = posts
+    }
+    
+    func loadPosts() -> [Post] {
+        return storedPosts
+    }
+    
+    func deletePost(_ post: Post) {
+        storedPosts.removeAll { $0.id == post.id }
+    }
 }
 
 @MainActor
@@ -22,6 +32,8 @@ class DemoXCTests: XCTestCase {
         }
     }
 
+    // API FETCH TESTLERİ
+    
     func testFetchPosts_Success() async {
         let mockService = MockPostServiceSuccess()
         let mockPersistence = MockPersistence()
@@ -65,6 +77,58 @@ class DemoXCTests: XCTestCase {
             XCTFail("Offline modda API'ye gitmeden hata fırlatmalı")
         }
     }
+    
+    // MARK: - YEREL POST EKLEME TESTLERİ
+    
+    func testAddLocalPost_ShouldSaveAndAppearAtTop() async {
+        let mockService = MockPostServiceSuccess()
+        let mockPersistence = MockPersistence()
+        let viewModel = PostsViewModel(service: mockService, persistence: mockPersistence)
+        
+        // Önce API'den veri gelmesini simüle et
+        await viewModel.fetchPosts()
+        XCTAssertEqual(viewModel.mergedPosts.count, 1, "API'den 1 post gelmeli")
+        
+        // Kullanıcı yerel bir post eklesin
+        viewModel.addLocalPost(title: "Yeni Yerel Post", body: "Yerel içerik")
+        
+        // MockPersistence'ın savePosts fonksiyonunun çağrılıp çağrılmadığını kontrol et
+        let savedPosts = mockPersistence.loadPosts()
+        XCTAssertEqual(savedPosts.count, 1, "Persistence'a 1 post kaydedilmeli")
+        
+        // ViewModel'in birleştirilmiş (merged) listesinde toplam 2 post olmalı
+        let allPosts = viewModel.mergedPosts
+        XCTAssertEqual(allPosts.count, 2, "API + Yerel = Toplam 2 post olmalı")
+        
+        // En üstteki (ilk sırada) yerel post olmalı
+        XCTAssertEqual(allPosts.first?.title, "Yeni Yerel Post", "Yerel post her zaman en üstte olmalı")
+        
+        // Yerel postların ID'si negatif olmalı (API verilerinden ayırt etmek için)
+        XCTAssertLessThan(allPosts.first!.id, 0, "Yerel postların ID'si negatif olmalı")
+    }
+    
+    // YEREL POST SİLME TESTLERİ
+    
+    func testDeleteLocalPost_ShouldRemoveFromList() async {
+        let mockPersistence = MockPersistence()
+        let viewModel = PostsViewModel(service: MockPostServiceSuccess(), persistence: mockPersistence)
+        
+        // Önce bir post ekleyelim
+        viewModel.addLocalPost(title: "Silinecek Post", body: "İçerik")
+        XCTAssertEqual(viewModel.mergedPosts.count, 1, "Silmeden önce 1 post olmalı")
+        
+        // Eklenen postu al ve silelim
+        let postToDelete = viewModel.mergedPosts.first!
+        viewModel.deletePost(postToDelete)
+        
+        // Listelenin boş olması gerekir
+        XCTAssertEqual(viewModel.mergedPosts.count, 0, "Silindikten sonra liste boş olmalı")
+        
+        // Persistence'dan da gerçekten silinmiş olması gerekir
+        XCTAssertEqual(mockPersistence.loadPosts().count, 0, "Mock hafızadan da silinmeli")
+    }
+    
+    // PERFORMANS TESTLERİ
     
     func testPerformanceExample() throws {
         let json = """
